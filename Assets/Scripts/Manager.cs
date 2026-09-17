@@ -5,7 +5,6 @@ using UnityEngine;
 using TMPro;
 using UnityEngine.SceneManagement;
 using System.Collections.Generic;
-using Unity.VisualScripting;
 
 public class Manager : MonoBehaviour
 {
@@ -15,7 +14,6 @@ public class Manager : MonoBehaviour
     public TMP_Text engineStartText;
     public TMP_Text objectiveText;
     public TMP_Text objectiveTimerText;
-    public List<GameObject> pickupList = new List<GameObject>();
     public static float gameTime = 25f;
     private float endDistance = 10f;
 
@@ -93,10 +91,12 @@ public class Manager : MonoBehaviour
         if (TestMove.canRide == true)
         {
             engineStartText.enabled = false;
-            objectiveText.enabled = true;
-            objectiveTimerText.enabled = true;
 
+            objectiveText.enabled = true;
+
+            objectiveTimerText.enabled = true;
             objectiveTimerText.text = $"You have {Math.Round(gameTime),0} seconds";
+
             if (gameTime < 20f)
             {
                 objectiveText.enabled = false;

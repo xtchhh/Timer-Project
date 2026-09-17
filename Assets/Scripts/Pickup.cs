@@ -7,7 +7,7 @@ public class Pickup : MonoBehaviour
     private GameObject player;
     private AudioSource pickpSound;
     private float destroyTimer;
-    private float pickupTime = 2.5f;
+    private float pickupTime = 3.0f;
 
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Start()

@@ -48,6 +48,7 @@ public class TestMove : MonoBehaviour
         if (Keyboard.current.eKey.wasPressedThisFrame && canPress)
         {
             canRide = true;
+
             canPress = false;
             
             engine.volume = 1f;
@@ -95,42 +96,15 @@ public class TestMove : MonoBehaviour
         }
         
         BikeRotation(cameraForward, Xinput);
-        Debug.DrawLine(transform.position, transform.position + Xinput * 1.5f, Color.blue, 0.01f);
+        //Debug.DrawLine(transform.position, transform.position + Xinput * 1.5f, Color.blue, 0.01f);
     }
 
     void BikeRotation(Vector3 dir, Vector3 rightDir)
     {
-        /*
-        Vector3 cameraRight = cam.transform.right;
-        cameraRight = cameraRight.normalized;
-        cameraRight.y = 0;
-
-        Vector3 rightDirection = cameraRight * rightDir.x;
-
-        float aroundZleft = rightDirection.x * -45.0f;
-        */
-
-        Quaternion orignalRotation = Quaternion.identity;
         Quaternion target = Quaternion.LookRotation(dir);
         Quaternion currentRotation = Quaternion.Slerp(this.transform.rotation, target, Time.deltaTime * 15.0f);
 
         transform.rotation = currentRotation;
-
-        /*
-        if (rightDir.sqrMagnitude > 0.1)
-        {
-            Quaternion localRot = Quaternion.Euler(0, 0, aroundZleft);
-            currentRot = Quaternion.Slerp(transform.rotation, currentRot, Time.deltaTime * 5.0f);
-        }
-
-        if (rightDir.sqrMagnitude < 0.1)
-        {
-            Quaternion localRot = orignalRotation;
-            currentRot = Quaternion.Slerp(transform.rotation, currentRot, Time.deltaTime * 2.5f);
-        }
-
-        //Debug.Log($"{rightDir.x} + {rightDir.sqrMagnitude}");
-        */
     }
 
     void OnControllerColliderHit(ControllerColliderHit hit)
