@@ -1,3 +1,5 @@
+using System.Net.Http.Headers;
+using Unity.Mathematics;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -5,7 +7,7 @@ public class TestMove : MonoBehaviour
 {
     public Camera cam;
     private CharacterController characterController;
-    public InputSystem_Actions inputActions;
+    public InputSystem_Actions input;
     public GameObject explosion;
     public AudioSource engine;
     public AudioSource gearShift;
@@ -14,21 +16,22 @@ public class TestMove : MonoBehaviour
     private float moveSpeed;
     private float gravity = -9.41f;
     private bool grounded;
+    private bool canTurnRight = true;
+    private bool canTurnLeft = true;
     private bool canPress = true;
     public static bool canRide = false;
     private Vector3 velocity;
-    private Vector2 move;
 
     void Start()
     {
         characterController = GetComponent<CharacterController>();
-        inputActions = new InputSystem_Actions();
-        inputActions.Enable();
+        input = new InputSystem_Actions();
+        input.Enable();
     }
 
     void OnDisable()
     {
-        inputActions.Disable();
+        input.Disable();
     }
 
     void Update()
@@ -39,11 +42,39 @@ public class TestMove : MonoBehaviour
 
     void Movement()
     {
-        move = inputActions.Player.Move.ReadValue<Vector2>();
+        //input
+        Vector3 playerInput = Vector3.zero;
+        if (Keyboard.current != null)
+        {
+            if (Keyboard.current.wKey.isPressed)
+            {
+                playerInput += new Vector3(0, 0, 1);
+            }
 
+            if (Keyboard.current.sKey.isPressed)
+            {
+                playerInput += new Vector3(0, 0, -1);
+            }
+
+            if (Keyboard.current.aKey.isPressed)
+            {
+                playerInput += new Vector3(-1, 0, 0);
+            }
+
+            if (Keyboard.current.dKey.isPressed)
+            {
+                playerInput += new Vector3(1, 0, 0);
+            }
+        }
+
+        //direction
         Vector3 cameraForward = cam.transform.forward;
         cameraForward.y = 0;
         cameraForward = cameraForward.normalized;
+
+        Vector3 cameraRight = cam.transform.right;
+        cameraRight.y = 0;
+        cameraRight = cameraRight.normalized;
 
         if (Keyboard.current.eKey.wasPressedThisFrame && canPress)
         {
@@ -63,7 +94,7 @@ public class TestMove : MonoBehaviour
             moveSpeed = 25f;
             engine.pitch = 1f;
 
-            if (move.y >= 1)
+            if (playerInput.z >= 1)
             {
                 engine.pitch = 1.25f;
                 moveSpeed = 50f;
@@ -71,7 +102,7 @@ public class TestMove : MonoBehaviour
                 gearShift.Play();
             }
 
-            if (move.y == -1)
+            if (playerInput.z <= -1)
             {
                 moveSpeed = 15f;
                 engine.pitch = 0.75f;
@@ -79,32 +110,44 @@ public class TestMove : MonoBehaviour
             }
         }
 
-        Vector3 direction = (cameraForward * moveSpeed) + (velocity.y * Vector3.up);
-        characterController.Move(direction * Time.deltaTime);
-
-        /////////////////////////////////////////////////////////////////////////////////////
-        Vector3 Xinput = Vector3.zero;
-
-        if (Keyboard.current.dKey.isPressed)
-        {
-            Xinput += transform.InverseTransformDirection(Vector3.right);
-        }
-
-        if (Keyboard.current.aKey.isPressed)
-        {
-            Xinput += transform.InverseTransformDirection(Vector3.left);
-        }
+        Vector3 finalDirection = (cameraForward * moveSpeed) + (velocity.y * Vector3.up);
+        characterController.Move(finalDirection * Time.deltaTime);
         
-        BikeRotation(cameraForward, Xinput);
-        //Debug.DrawLine(transform.position, transform.position + Xinput * 1.5f, Color.blue, 0.01f);
+        BikeRotation(playerInput, cameraForward);
     }
 
-    void BikeRotation(Vector3 dir, Vector3 rightDir)
+    void BikeRotation(Vector3 generalInput, Vector3 forwardDirection)
     {
-        Quaternion target = Quaternion.LookRotation(dir);
-        Quaternion currentRotation = Quaternion.Slerp(this.transform.rotation, target, Time.deltaTime * 15.0f);
+        Quaternion forwardCameraRot = Quaternion.Euler(forwardDirection);
 
-        transform.rotation = currentRotation;
+        Quaternion zRotation = Quaternion.LookRotation(forwardDirection);
+
+        Vector2 mouse = input.Player.Look.ReadValue<Vector2>();
+        Debug.Log(mouse.x);
+        Debug.Log(canTurnRight);
+        Debug.Log(canTurnLeft);
+        Debug.Log(characterController.velocity.z);
+
+        if (mouse.x > 0.1 || canTurnRight == true && generalInput.x > 0.1)
+        {
+            Quaternion newRotation = Quaternion.Slerp(this.transform.rotation, Quaternion.AngleAxis(-45, forwardDirection) * zRotation, 15 * Time.deltaTime);
+            this.transform.rotation = newRotation;
+            canTurnLeft = false;
+        }
+
+        if (mouse.x < -0.1 || canTurnLeft == true && generalInput.x < -0.1)
+        {
+            Quaternion newRotation = Quaternion.Slerp(this.transform.rotation, Quaternion.AngleAxis(45, forwardDirection) * zRotation, 15 * Time.deltaTime);
+            this.transform.rotation = newRotation;
+            canTurnRight = false;
+        }
+
+        if (generalInput.x == 0)
+        {
+            canTurnLeft = true;
+            canTurnRight = true;
+            this.transform.rotation = Quaternion.Slerp(this.transform.rotation, zRotation * Quaternion.identity, 15 * Time.deltaTime);
+        }
     }
 
     void OnControllerColliderHit(ControllerColliderHit hit)

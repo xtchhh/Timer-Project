@@ -95,7 +95,7 @@ public class Manager : MonoBehaviour
             objectiveText.enabled = true;
 
             objectiveTimerText.enabled = true;
-            objectiveTimerText.text = $"You have {Math.Round(gameTime),0} seconds";
+            objectiveTimerText.text = $"You have {Math.Round(gameTime),2} seconds";
 
             if (gameTime < 20f)
             {
