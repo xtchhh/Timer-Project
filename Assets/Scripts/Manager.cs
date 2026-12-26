@@ -38,7 +38,7 @@ public class Manager : MonoBehaviour
         {
             float distanceToPlayer = Vector3.Distance(objective.gameObject.transform.position, player.transform.position);
             
-            if (TestMove.canRide == true)
+            if (Player.canRide == true)
             {
                 gameTime -= Time.deltaTime;
             }
@@ -46,14 +46,14 @@ public class Manager : MonoBehaviour
             if (distanceToPlayer < endDistance)
             {
                 gameTime = 25f;
-                TestMove.canRide = false;
+                Player.canRide = false;
                 SceneManager.LoadScene("Win");
             }
 
             if (gameTime <= 0)
             {
                 gameTime = 25f;
-                TestMove.canRide = false;
+                Player.canRide = false;
                 SceneManager.LoadScene("Loss");
             }
         }
@@ -88,7 +88,7 @@ public class Manager : MonoBehaviour
 
     void GameText()
     {
-        if (TestMove.canRide == true)
+        if (Player.canRide == true)
         {
             engineStartText.enabled = false;
 

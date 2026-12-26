@@ -3,7 +3,7 @@ using Unity.Mathematics;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-public class TestMove : MonoBehaviour
+public class Player : MonoBehaviour
 {
     public Camera cam;
     private CharacterController characterController;

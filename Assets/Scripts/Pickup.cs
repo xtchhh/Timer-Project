@@ -4,45 +4,50 @@ using UnityEngine;
 
 public class Pickup : MonoBehaviour
 {
-    private GameObject player;
-    private AudioSource pickpSound;
-    private float destroyTimer;
-    private float pickupTime = 3.0f;
+    [Header("Time Pickup")]
+    [SerializeField] private Player player;
+    [SerializeField] private float destroyTimer;
+    [SerializeField] private float pickupTime = 3f;
+    [SerializeField] private float instanceTime = 30f;
+    [SerializeField] private float destroyDistance = 5f;
 
-    // Start is called once before the first execution of Update after the MonoBehaviour is created
-    void Start()
+    void Awake()
     {
-        player = GameObject.Find("Player");
-        pickpSound = GetComponent<AudioSource>();
+        player = FindAnyObjectByType<Player>();
     }
 
-    // Update is called once per frame
     void Update()
     {
-        try
+        HandleInstance(player.transform, pickupTime, destroyDistance, instanceTime);
+    }
+
+    void HandleInstance(Transform target_transform, float timeRewarded, float pickupDistance)
+    {
+        this.transform.LookAt(target_transform);
+        float distanceToPlayer = Vector3.Distance(this.transform.position, target_transform.position);
+
+        if (distanceToPlayer < pickupDistance)
         {
-            this.transform.LookAt(player.transform);
-
-            float distanceToPlayer = Vector3.Distance(this.transform.position, player.transform.position);
-
-            destroyTimer += Time.deltaTime;
-
-            if (distanceToPlayer < 5)
-            {
-                pickpSound.PlayDelayed(0.5f);
-                Manager.gameTime += pickupTime;
-                Destroy(this.gameObject);
-            }
-
-            if (this.gameObject != null & destroyTimer >= 30f)
-            {
-                Destroy(this.gameObject);
-            }
+            Manager.gameTime += timeRewarded;
+            Destroy(this.gameObject);
         }
-        catch (NullReferenceException ex)
-        {
-            Debug.Log($"Player no longer exists, this your error: {ex}");
+    }
 
+    void HandleInstance(Transform target_transform, float timeRewarded, float pickupDistance, float performanceTime)
+    {
+        this.transform.LookAt(target_transform);
+        float distanceToPlayer = Vector3.Distance(this.transform.position, target_transform.position);
+        destroyTimer += Time.deltaTime;
+
+        if (distanceToPlayer < pickupDistance)
+        {
+            Manager.gameTime += timeRewarded;
+            Destroy(this.gameObject);
+        }
+
+        if (destroyTimer > performanceTime)
+        {
+            Destroy(this.gameObject);
         }
     }
 }
