@@ -33,7 +33,7 @@ public class Pickup : MonoBehaviour
         }
     }
 
-    void HandleInstance(Transform target_transform, float timeRewarded, float pickupDistance, float performanceTime)
+    void HandleInstance(Transform target_transform, float timeRewarded, float pickupDistance, float timeUntilDestroy)
     {
         this.transform.LookAt(target_transform);
         float distanceToPlayer = Vector3.Distance(this.transform.position, target_transform.position);
@@ -45,7 +45,7 @@ public class Pickup : MonoBehaviour
             Destroy(this.gameObject);
         }
 
-        if (destroyTimer > performanceTime)
+        if (destroyTimer > timeUntilDestroy)
         {
             Destroy(this.gameObject);
         }

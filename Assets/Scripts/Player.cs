@@ -1,122 +1,88 @@
-using System.Net.Http.Headers;
-using Unity.Mathematics;
+using System;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
 public class Player : MonoBehaviour
 {
     public Camera cam;
-    private CharacterController characterController;
-    public InputSystem_Actions input;
+    private Rigidbody rb;
+    private Vector2 moveInput;
+    private Vector3 rightDirection;
+    private Vector3 forwardDirection;
+    private Vector3 finalDirection;
     public GameObject explosion;
-    public AudioSource engine;
-    public AudioSource gearShift;
-    public AudioSource howl;
-    public AudioSource explosionSound;
-    private float moveSpeed;
+    private float moveSpeed = 2f;
     private float gravity = -9.41f;
     private bool grounded;
     private bool canTurnRight = true;
     private bool canTurnLeft = true;
     private bool canPress = true;
     public static bool canRide = false;
-    private Vector3 velocity;
+    private Keyboard keyboard = Keyboard.current;
 
     void Start()
     {
-        characterController = GetComponent<CharacterController>();
-        input = new InputSystem_Actions();
-        input.Enable();
-    }
-
-    void OnDisable()
-    {
-        input.Disable();
+        rb = GetComponent<Rigidbody>();
     }
 
     void Update()
     {
-        Movement();
-        Gravity();
+        moveInput = GetInputMap(ref keyboard);
+        forwardDirection = GetMoveDirection(cam.transform.forward, ref moveInput.y);
+        finalDirection = forwardDirection;
+        HandleRotation(new Vector3(cam.transform.forward.x, 0f, cam.transform.forward.z));
     }
 
-    void Movement()
+    void FixedUpdate()
     {
-        //input
-        Vector3 playerInput = Vector3.zero;
-        if (Keyboard.current != null)
-        {
-            if (Keyboard.current.wKey.isPressed)
-            {
-                playerInput += new Vector3(0, 0, 1);
-            }
-
-            if (Keyboard.current.sKey.isPressed)
-            {
-                playerInput += new Vector3(0, 0, -1);
-            }
-
-            if (Keyboard.current.aKey.isPressed)
-            {
-                playerInput += new Vector3(-1, 0, 0);
-            }
-
-            if (Keyboard.current.dKey.isPressed)
-            {
-                playerInput += new Vector3(1, 0, 0);
-            }
-        }
-
-        //direction
-        Vector3 cameraForward = cam.transform.forward;
-        cameraForward.y = 0;
-        cameraForward = cameraForward.normalized;
-
-        Vector3 cameraRight = cam.transform.right;
-        cameraRight.y = 0;
-        cameraRight = cameraRight.normalized;
-
-        if (Keyboard.current.eKey.wasPressedThisFrame && canPress)
-        {
-            canRide = true;
-
-            canPress = false;
-            
-            engine.volume = 1f;
-            howl.volume = 1f;
-            gearShift.volume = 1f;
-            gearShift.Play();
-            engine.Play();
-        }
-
-        if (canRide == true)
-        {
-            moveSpeed = 25f;
-            engine.pitch = 1f;
-
-            if (playerInput.z >= 1)
-            {
-                engine.pitch = 1.25f;
-                moveSpeed = 50f;
-                howl.Play();
-                gearShift.Play();
-            }
-
-            if (playerInput.z <= -1)
-            {
-                moveSpeed = 15f;
-                engine.pitch = 0.75f;
-                gearShift.Play();
-            }
-        }
-
-        Vector3 finalDirection = (cameraForward * moveSpeed) + (velocity.y * Vector3.up);
-        characterController.Move(finalDirection * Time.deltaTime);
-        
-        BikeRotation(playerInput, cameraForward);
+        HandleMovement(ref finalDirection, moveSpeed);
     }
 
-    void BikeRotation(Vector3 generalInput, Vector3 forwardDirection)
+    Vector2 GetInputMap(ref Keyboard input)
+    {
+        Vector2 inputVector = Vector3.zero;
+
+        try
+        {
+            if (input.wKey.isPressed)
+                inputVector += new Vector2(0, 1);
+
+            if (input.sKey.isPressed)
+                inputVector += new Vector2(0, -1);
+
+            if (input.aKey.isPressed)
+                inputVector += new Vector2(-1, 0);
+
+            if (input.dKey.isPressed)
+                inputVector += new Vector2(1, 0);
+        }
+        catch (NullReferenceException ex)
+        {
+            Debug.Log("No keyboard detected: " + ex);
+        }
+
+        return inputVector;
+    }
+
+    Vector3 GetMoveDirection(Vector3 direction, ref float inputScalar)
+    {
+        Vector3 moveDirection = (direction * inputScalar).normalized;
+        moveDirection.y = 0;
+
+        return moveDirection;
+    }
+
+    void HandleMovement(ref Vector3 direction, float speed)
+    {
+        rb.AddForce(direction * speed, ForceMode.Impulse);
+    }
+
+    void HandleRotation(Vector3 direction)
+    {
+        rb.rotation = Quaternion.LookRotation(direction);
+    }
+
+    /*void BikeRotation(Vector3 generalInput, Vector3 forwardDirection)
     {
         Quaternion forwardCameraRot = Quaternion.Euler(forwardDirection);
 
@@ -148,7 +114,7 @@ public class Player : MonoBehaviour
             canTurnRight = true;
             this.transform.rotation = Quaternion.Slerp(this.transform.rotation, zRotation * Quaternion.identity, 15 * Time.deltaTime);
         }
-    }
+    }*/
 
     void OnControllerColliderHit(ControllerColliderHit hit)
     {
@@ -157,26 +123,7 @@ public class Player : MonoBehaviour
             canRide = false;
             this.gameObject.SetActive(false);
 
-            explosionSound.Play();
-            engine.volume = 0f;
-            howl.volume = 0f;
-            gearShift.volume = 0f;
-
             Instantiate(explosion, hit.point, Quaternion.identity);
-        }
-    }
-
-    void Gravity()
-    {
-        grounded = characterController.isGrounded;
-
-        if (grounded)
-        {
-            velocity.y += 0;
-        }
-        else
-        {
-            velocity.y += gravity * Time.deltaTime;
         }
     }
 }
