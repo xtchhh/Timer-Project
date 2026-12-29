@@ -22,7 +22,6 @@ public class Player : MonoBehaviour
     [SerializeField] private float secondGearSpeed = 1.15f;
     [SerializeField] private float thirdGearSpeed = 3f;
     [SerializeField] private float fourthGearSpeed = 3f;
-    private bool canBrake;
 
     [Header("Rotation")]
     [SerializeField] private float axisRotation = 15f;
@@ -55,14 +54,12 @@ public class Player : MonoBehaviour
         moveInput = GetInputMap(keyboard);
         rightDirection = GetMoveDirection(cam.transform.right, moveInput.x);
         HandleRotation(keyboard, new Vector3(cam.transform.forward.x, 0f, cam.transform.forward.z), axisRotation, rotationTimeStep);
-
-        Debug.Log(canBrake);
+        HandleSpeed();
     }
 
     void FixedUpdate()
     {
         HandleMovement(new Vector3(cam.transform.forward.x, 0f, cam.transform.forward.z), rightDirection, gearSpeed, rightDirectionOffset);
-        HandleSpeed();
     }
 
     #region Movement
@@ -83,32 +80,24 @@ public class Player : MonoBehaviour
 
     void HandleSpeed()
     {
-        if (keyboard.wKey.isPressed && rb.linearVelocity.z > 0f)
+        if (keyboard.wKey.isPressed)
         {
             gearSpeed = secondGearSpeed;
-            canBrake = true;
         }
 
-        if (keyboard.leftShiftKey.isPressed && rb.linearVelocity.z > 0f)
+        if (keyboard.leftShiftKey.isPressed)
         {
             gearSpeed = thirdGearSpeed;
-            canBrake = true;
         }
 
-        if (keyboard.sKey.isPressed && canBrake)
+        if (keyboard.sKey.isPressed)
         {
-            rb.AddForce(-this.transform.forward * gearSpeed * 1.5f, ForceMode.Impulse);
-
-            if (rb.linearVelocity.z < 0f)
-            {
-                canBrake = false;
-            }
+            gearSpeed = 0.25f;
         }
 
-        if (moveInput.y == 0f && rb.linearVelocity.z > 0f)
+        if (moveInput.y == 0f)
         {
             gearSpeed = firstGearSpeed;
-            canBrake = true;
         }
     }
     #endregion
@@ -157,25 +146,22 @@ public class Player : MonoBehaviour
     }
     #endregion
 
-    void HandleGears()
-    {
-        switch (currentGear)
-        {
-            case Gear.FirstGear:
-                Debug.Log("eif");
-                break;
-        }
+    #region Collision
 
+    void HandleCollision(Collision c, float xCollisionOffset, float zCollisionOffset)
+    {
+        float z = c.GetContact(0).normal.z * zCollisionOffset;
+        float x = c.GetContact(0).normal.x * xCollisionOffset;
+
+        Vector3 normalDirection = new Vector3(x, 0, z);
+
+        rb.AddForce(normalDirection, ForceMode.Impulse);
     }
 
-    /*void OnControllerColliderHit(ControllerColliderHit hit)
+    void OnCollisionEnter(Collision collision)
     {
-        if (hit.point.y > 0.8f)
-        {
-            canRide = false;
-            this.gameObject.SetActive(false);
+        HandleCollision(collision, 15f, gearSpeed * 14f);
+    }
 
-            Instantiate(explosion, hit.point, Quaternion.identity);
-        }
-    }*/
+    #endregion
 }
