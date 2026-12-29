@@ -9,14 +9,8 @@ public class Player : MonoBehaviour
     private Vector2 moveInput;
     private Vector3 rightDirection;
     private Vector3 forwardDirection;
-    private Vector3 finalDirection;
     public GameObject explosion;
     private float moveSpeed = 2f;
-    private float gravity = -9.41f;
-    private bool grounded;
-    private bool canTurnRight = true;
-    private bool canTurnLeft = true;
-    private bool canPress = true;
     public static bool canRide = false;
     private Keyboard keyboard = Keyboard.current;
 
@@ -27,20 +21,66 @@ public class Player : MonoBehaviour
 
     void Update()
     {
-        moveInput = GetInputMap(ref keyboard);
-        forwardDirection = GetMoveDirection(cam.transform.forward, ref moveInput.y);
-        finalDirection = forwardDirection;
-        HandleRotation(new Vector3(cam.transform.forward.x, 0f, cam.transform.forward.z));
+        moveInput = GetInputMap(keyboard);
+        forwardDirection = GetMoveDirection(cam.transform.forward, moveInput.y);
+        rightDirection = GetMoveDirection(cam.transform.right, moveInput.x);
+        HandleRotation(keyboard, new Vector3(cam.transform.forward.x, 0f, cam.transform.forward.z), 15f, 15f);
+        Debug.Log(moveSpeed);
     }
 
     void FixedUpdate()
     {
-        HandleMovement(ref finalDirection, moveSpeed);
+        HandleMovement(forwardDirection, rightDirection, moveSpeed, 1.75f);
+        HandleMovement(this.transform.forward, 0.35f);
+        HandleSpeed();
     }
 
-    Vector2 GetInputMap(ref Keyboard input)
+    #region Movement
+    void HandleMovement(Vector3 direction_a, Vector3 direction_b, float speed, float scalarOffset)
     {
-        Vector2 inputVector = Vector3.zero;
+        Vector3 forceDirection = (direction_a * speed) + (direction_b * speed / scalarOffset);
+        rb.AddForce(forceDirection, ForceMode.Impulse);
+    }
+
+    void HandleMovement(Vector3 direction_a, float speed)
+    {
+        Vector3 forceDirection = direction_a * speed;
+        rb.AddForce(forceDirection, ForceMode.Impulse);
+    }
+
+    Vector3 GetMoveDirection(Vector3 direction, float inputScalar)
+    {
+        Vector3 moveDirection = (direction * inputScalar);
+        moveDirection.y = 0;
+        moveDirection = moveDirection.normalized;
+
+        return moveDirection;
+    }
+
+    void HandleSpeed()
+    {
+        switch (rb.linearVelocity.z)
+        {
+            case < 0f:
+                moveSpeed = 0.5f;
+                break;
+
+            case > 0f:
+                moveSpeed = 1.15f;
+                break;
+        }
+
+        if (keyboard.shiftKey.isPressed && rb.linearVelocity.z > 0f)
+        {
+            moveSpeed = 3f;
+        }
+    }
+    #endregion
+
+    #region Input
+    Vector2 GetInputMap(Keyboard input)
+    {
+        Vector2 inputVector = Vector2.zero;
 
         try
         {
@@ -63,60 +103,34 @@ public class Player : MonoBehaviour
 
         return inputVector;
     }
+    #endregion
 
-    Vector3 GetMoveDirection(Vector3 direction, ref float inputScalar)
+    #region Rotation
+    void HandleRotation(Keyboard input, Vector3 direction, float rotationAmount, float interpolationTimeStep)
     {
-        Vector3 moveDirection = (direction * inputScalar).normalized;
-        moveDirection.y = 0;
+        Quaternion forwardCameraRot = Quaternion.Euler(direction);
+        Quaternion zRotation = Quaternion.LookRotation(direction);
 
-        return moveDirection;
-    }
-
-    void HandleMovement(ref Vector3 direction, float speed)
-    {
-        rb.AddForce(direction * speed, ForceMode.Impulse);
-    }
-
-    void HandleRotation(Vector3 direction)
-    {
-        rb.rotation = Quaternion.LookRotation(direction);
-    }
-
-    /*void BikeRotation(Vector3 generalInput, Vector3 forwardDirection)
-    {
-        Quaternion forwardCameraRot = Quaternion.Euler(forwardDirection);
-
-        Quaternion zRotation = Quaternion.LookRotation(forwardDirection);
-
-        Vector2 mouse = input.Player.Look.ReadValue<Vector2>();
-        Debug.Log(mouse.x);
-        Debug.Log(canTurnRight);
-        Debug.Log(canTurnLeft);
-        Debug.Log(characterController.velocity.z);
-
-        if (mouse.x > 0.1 || canTurnRight == true && generalInput.x > 0.1)
+        if (input.dKey.isPressed)
         {
-            Quaternion newRotation = Quaternion.Slerp(this.transform.rotation, Quaternion.AngleAxis(-45, forwardDirection) * zRotation, 15 * Time.deltaTime);
-            this.transform.rotation = newRotation;
-            canTurnLeft = false;
+            Quaternion newRotation = Quaternion.Slerp(this.transform.rotation, Quaternion.AngleAxis(-rotationAmount, direction) * zRotation, interpolationTimeStep * Time.deltaTime);
+            rb.rotation = newRotation;
         }
 
-        if (mouse.x < -0.1 || canTurnLeft == true && generalInput.x < -0.1)
+        else if (input.aKey.isPressed)
         {
-            Quaternion newRotation = Quaternion.Slerp(this.transform.rotation, Quaternion.AngleAxis(45, forwardDirection) * zRotation, 15 * Time.deltaTime);
-            this.transform.rotation = newRotation;
-            canTurnRight = false;
+            Quaternion newRotation = Quaternion.Slerp(this.transform.rotation, Quaternion.AngleAxis(rotationAmount, direction) * zRotation, interpolationTimeStep * Time.deltaTime);
+            rb.rotation = newRotation;
         }
 
-        if (generalInput.x == 0)
+        else
         {
-            canTurnLeft = true;
-            canTurnRight = true;
-            this.transform.rotation = Quaternion.Slerp(this.transform.rotation, zRotation * Quaternion.identity, 15 * Time.deltaTime);
+            rb.rotation = Quaternion.Slerp(this.transform.rotation, zRotation * Quaternion.identity, interpolationTimeStep * Time.deltaTime);
         }
-    }*/
+    }
+    #endregion
 
-    void OnControllerColliderHit(ControllerColliderHit hit)
+    /*void OnControllerColliderHit(ControllerColliderHit hit)
     {
         if (hit.point.y > 0.8f)
         {
@@ -125,5 +139,5 @@ public class Player : MonoBehaviour
 
             Instantiate(explosion, hit.point, Quaternion.identity);
         }
-    }
+    }*/
 }
