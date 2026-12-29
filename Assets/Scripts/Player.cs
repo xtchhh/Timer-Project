@@ -4,47 +4,71 @@ using UnityEngine.InputSystem;
 
 public class Player : MonoBehaviour
 {
-    public Camera cam;
+    [Header("References")]
+    private Camera cam;
     private Rigidbody rb;
-    private Vector2 moveInput;
-    private Vector3 rightDirection;
-    private Vector3 forwardDirection;
-    public GameObject explosion;
-    private float moveSpeed = 2f;
-    public static bool canRide = false;
     private Keyboard keyboard = Keyboard.current;
+
+    [Header("Direction")]
+    [SerializeField] private Vector2 moveInput;
+    [SerializeField] private Vector3 rightDirection;
+    [SerializeField] private float rightDirectionOffset = 1.5f;
+
+    [Header("Speed")]
+    [SerializeField] private float gearSpeed;
+
+    [Space(1)]
+    [SerializeField] private float firstGearSpeed = 0.2f;
+    [SerializeField] private float secondGearSpeed = 1.15f;
+    [SerializeField] private float thirdGearSpeed = 3f;
+    [SerializeField] private float fourthGearSpeed = 3f;
+    private bool canBrake;
+
+    [Header("Rotation")]
+    [SerializeField] private float axisRotation = 15f;
+    [SerializeField] private float rotationTimeStep = 15f;
+
+    public static bool canRide = false;
+
+    [Header("State")]
+    [SerializeField] private Gear currentGear;
+
+    enum Gear
+    {
+        None,
+        Idle,
+        FirstGear,
+        SecondGear,
+        ThirdGear,
+        FourthGear
+    }
 
     void Start()
     {
         rb = GetComponent<Rigidbody>();
+        cam = FindAnyObjectByType<Camera>();
+        gearSpeed = firstGearSpeed;
     }
 
     void Update()
     {
         moveInput = GetInputMap(keyboard);
-        forwardDirection = GetMoveDirection(cam.transform.forward, moveInput.y);
         rightDirection = GetMoveDirection(cam.transform.right, moveInput.x);
-        HandleRotation(keyboard, new Vector3(cam.transform.forward.x, 0f, cam.transform.forward.z), 15f, 15f);
-        Debug.Log(moveSpeed);
+        HandleRotation(keyboard, new Vector3(cam.transform.forward.x, 0f, cam.transform.forward.z), axisRotation, rotationTimeStep);
+
+        Debug.Log(canBrake);
     }
 
     void FixedUpdate()
     {
-        HandleMovement(forwardDirection, rightDirection, moveSpeed, 1.75f);
-        HandleMovement(this.transform.forward, 0.35f);
+        HandleMovement(new Vector3(cam.transform.forward.x, 0f, cam.transform.forward.z), rightDirection, gearSpeed, rightDirectionOffset);
         HandleSpeed();
     }
 
     #region Movement
     void HandleMovement(Vector3 direction_a, Vector3 direction_b, float speed, float scalarOffset)
     {
-        Vector3 forceDirection = (direction_a * speed) + (direction_b * speed / scalarOffset);
-        rb.AddForce(forceDirection, ForceMode.Impulse);
-    }
-
-    void HandleMovement(Vector3 direction_a, float speed)
-    {
-        Vector3 forceDirection = direction_a * speed;
+        Vector3 forceDirection = (direction_a * speed) + (direction_b * scalarOffset);
         rb.AddForce(forceDirection, ForceMode.Impulse);
     }
 
@@ -59,20 +83,32 @@ public class Player : MonoBehaviour
 
     void HandleSpeed()
     {
-        switch (rb.linearVelocity.z)
+        if (keyboard.wKey.isPressed && rb.linearVelocity.z > 0f)
         {
-            case < 0f:
-                moveSpeed = 0.5f;
-                break;
-
-            case > 0f:
-                moveSpeed = 1.15f;
-                break;
+            gearSpeed = secondGearSpeed;
+            canBrake = true;
         }
 
-        if (keyboard.shiftKey.isPressed && rb.linearVelocity.z > 0f)
+        if (keyboard.leftShiftKey.isPressed && rb.linearVelocity.z > 0f)
         {
-            moveSpeed = 3f;
+            gearSpeed = thirdGearSpeed;
+            canBrake = true;
+        }
+
+        if (keyboard.sKey.isPressed && canBrake)
+        {
+            rb.AddForce(-this.transform.forward * gearSpeed * 1.5f, ForceMode.Impulse);
+
+            if (rb.linearVelocity.z < 0f)
+            {
+                canBrake = false;
+            }
+        }
+
+        if (moveInput.y == 0f && rb.linearVelocity.z > 0f)
+        {
+            gearSpeed = firstGearSpeed;
+            canBrake = true;
         }
     }
     #endregion
@@ -106,29 +142,31 @@ public class Player : MonoBehaviour
     #endregion
 
     #region Rotation
-    void HandleRotation(Keyboard input, Vector3 direction, float rotationAmount, float interpolationTimeStep)
+    void HandleRotation(Keyboard input, Vector3 direction, float rotationAmount, float timeStep)
     {
-        Quaternion forwardCameraRot = Quaternion.Euler(direction);
         Quaternion zRotation = Quaternion.LookRotation(direction);
 
         if (input.dKey.isPressed)
-        {
-            Quaternion newRotation = Quaternion.Slerp(this.transform.rotation, Quaternion.AngleAxis(-rotationAmount, direction) * zRotation, interpolationTimeStep * Time.deltaTime);
-            rb.rotation = newRotation;
-        }
+            rb.rotation = Quaternion.Slerp(this.transform.rotation, Quaternion.AngleAxis(-rotationAmount, direction) * zRotation, timeStep * Time.deltaTime);
 
         else if (input.aKey.isPressed)
-        {
-            Quaternion newRotation = Quaternion.Slerp(this.transform.rotation, Quaternion.AngleAxis(rotationAmount, direction) * zRotation, interpolationTimeStep * Time.deltaTime);
-            rb.rotation = newRotation;
-        }
+            rb.rotation = Quaternion.Slerp(this.transform.rotation, Quaternion.AngleAxis(rotationAmount, direction) * zRotation, timeStep * Time.deltaTime);
 
         else
-        {
-            rb.rotation = Quaternion.Slerp(this.transform.rotation, zRotation * Quaternion.identity, interpolationTimeStep * Time.deltaTime);
-        }
+            rb.rotation = Quaternion.Slerp(this.transform.rotation, zRotation * Quaternion.identity, timeStep * Time.deltaTime);
     }
     #endregion
+
+    void HandleGears()
+    {
+        switch (currentGear)
+        {
+            case Gear.FirstGear:
+                Debug.Log("eif");
+                break;
+        }
+
+    }
 
     /*void OnControllerColliderHit(ControllerColliderHit hit)
     {
