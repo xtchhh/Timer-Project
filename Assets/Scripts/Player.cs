@@ -58,11 +58,11 @@ public class Player : MonoBehaviour
         rightDirection = GetMoveDirection(cam.transform.right, moveInput.x);
         HandleRotation(keyboard, new Vector3(cam.transform.forward.x, 0f, cam.transform.forward.z), axisRotation, rotationTimeStep);
         HandleSpeed();
+        HandleEngine(30f, keyboard.eKey);
     }
 
     void FixedUpdate()
     {
-        HandleEngine(30f, keyboard.eKey);
         HandleMovement(new Vector3(cam.transform.forward.x, 0f, cam.transform.forward.z), rightDirection, gearSpeed, rightDirectionOffset);
     }
 
