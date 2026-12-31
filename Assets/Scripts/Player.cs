@@ -1,6 +1,7 @@
 using System;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.Controls;
 
 public class Player : MonoBehaviour
 {
@@ -27,10 +28,12 @@ public class Player : MonoBehaviour
     [SerializeField] private float axisRotation = 15f;
     [SerializeField] private float rotationTimeStep = 15f;
 
-    public static bool canRide = false;
+    public bool canRide { get; private set; }
+    public bool canStartEngine { get; private set; } = true;
 
     [Header("State")]
     [SerializeField] private Gear currentGear;
+    
 
     enum Gear
     {
@@ -59,6 +62,7 @@ public class Player : MonoBehaviour
 
     void FixedUpdate()
     {
+        HandleEngine(30f, keyboard.eKey);
         HandleMovement(new Vector3(cam.transform.forward.x, 0f, cam.transform.forward.z), rightDirection, gearSpeed, rightDirectionOffset);
     }
 
@@ -98,6 +102,16 @@ public class Player : MonoBehaviour
         if (moveInput.y == 0f)
         {
             gearSpeed = firstGearSpeed;
+        }
+    }
+
+    void HandleEngine(float displaceScalar, KeyControl startKey)
+    {
+        if (startKey.wasPressedThisFrame && canStartEngine)
+        {
+            transform.Translate(Vector3.up * displaceScalar * Time.deltaTime, Space.World);
+            rb.isKinematic = false;
+            canStartEngine = false;
         }
     }
     #endregion
@@ -148,10 +162,10 @@ public class Player : MonoBehaviour
 
     #region Collision
 
-    void HandleCollision(Collision c, float xCollisionOffset, float zCollisionOffset)
+    void HandleCollision(Collision c, float xOffset, float zOffset)
     {
-        float z = c.GetContact(0).normal.z * zCollisionOffset;
-        float x = c.GetContact(0).normal.x * xCollisionOffset;
+        float z = c.GetContact(0).normal.z * zOffset;
+        float x = c.GetContact(0).normal.x * xOffset;
 
         Vector3 normalDirection = new Vector3(x, 0, z);
 

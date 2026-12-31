@@ -27,12 +27,12 @@ public class Manager : MonoBehaviour
     // Update is called once per frame
     void Update()
     {
-        ObjectiveDistance();
+        //ObjectiveDistance();
         DestroyCheck();
-        GameText();
+        //GameText();
     }
 
-    void ObjectiveDistance()
+    /*void ObjectiveDistance()
     {
         try
         {
@@ -61,7 +61,7 @@ public class Manager : MonoBehaviour
         {
             Debug.Log($"Player no longer exists, this your error: {ex}");
         }
-    }
+    }*/
 
     void DestroyCheck()
     {
@@ -86,7 +86,7 @@ public class Manager : MonoBehaviour
         Instantiate(pickup, new Vector3(randomX, 1, randomZ), Quaternion.identity);
     }
 
-    void GameText()
+    /*void GameText()
     {
         if (Player.canRide == true)
         {
@@ -102,5 +102,5 @@ public class Manager : MonoBehaviour
                 objectiveText.enabled = false;
             }
         }
-    }
+    }*/
 }
