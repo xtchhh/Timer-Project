@@ -1,106 +1,106 @@
 using System;
-using System.Collections;
-using Random = UnityEngine.Random;
-using UnityEngine;
 using TMPro;
+using UnityEngine;
 using UnityEngine.SceneManagement;
-using System.Collections.Generic;
+using Random = UnityEngine.Random;
 
 public class Manager : MonoBehaviour
 {
-    public GameObject player;
-    public GameObject objective;
+    public static Manager Instance;
+
+    private Terrain terrain;   
+    public  Player player;
+    public GameObject objective; 
     public GameObject pickup;
-    public TMP_Text engineStartText;
-    public TMP_Text objectiveText;
-    public TMP_Text objectiveTimerText;
-    public static float gameTime = 25f;
+    public TextMeshProUGUI engineStartText;
+    public TextMeshProUGUI objectiveText;
+    public TextMeshProUGUI objectiveTimer;
+    public float gameTime = 25f;
+    private float testTimer;
     private float endDistance = 10f;
 
-    // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Start()
     {
-        InvokeRepeating("SpawnPickup", 3.0f, 3.0f);
-        Cursor.lockState = CursorLockMode.Locked; //locked to window, wont try to escape into other window
+        Cursor.lockState = CursorLockMode.Locked;
+        terrain = FindAnyObjectByType<Terrain>();
+        player = FindAnyObjectByType<Player>();
+
+        DontDestroyOnLoad(gameObject);
     }
 
-    // Update is called once per frame
     void Update()
     {
-        //ObjectiveDistance();
-        DestroyCheck();
-        //GameText();
+        HandleGameWin(objective.transform.position, player.transform.position);
+        HandleGameLoss();
+        HandleGameTimer();
+        HandleGameStart();
+        HandleObjective();
     }
 
-    /*void ObjectiveDistance()
+    void SpawnPickup(float length_max, float width_max, float length_min, float width_min)
     {
-        try
-        {
-            float distanceToPlayer = Vector3.Distance(objective.gameObject.transform.position, player.transform.position);
-            
-            if (Player.canRide == true)
-            {
-                gameTime -= Time.deltaTime;
-            }
+        float randomX = Random.Range(width_max, width_min);
+        float randomZ = Random.Range(length_max, length_min);
 
-            if (distanceToPlayer < endDistance)
-            {
-                gameTime = 25f;
-                Player.canRide = false;
-                SceneManager.LoadScene("Win");
-            }
+        Vector3 spawnPosition = new Vector3(randomX, 0, randomZ);
 
-            if (gameTime <= 0)
-            {
-                gameTime = 25f;
-                Player.canRide = false;
-                SceneManager.LoadScene("Loss");
-            }
-        }
-        catch (NullReferenceException ex)
-        {
-            Debug.Log($"Player no longer exists, this your error: {ex}");
-        }
-    }*/
+        Instantiate(pickup, spawnPosition, Quaternion.identity);
+    }
 
-    void DestroyCheck()
+    void HandleGameWin(Vector3 objective_position, Vector3 player_position)
     {
-        if (!player.activeInHierarchy)
+        float distanceToObjective = Vector3.Distance(objective_position, player_position);
+
+        if (distanceToObjective < endDistance)
         {
-            StartCoroutine(SwitchScene());
+            gameTime = 25f;
+            Debug.Log("WINNER");
         }
     }
 
-    IEnumerator SwitchScene()
+    void HandleGameLoss()
     {
-        yield return new WaitForSeconds(3.0f);
-
-        gameTime = 25f;
-        SceneManager.LoadScene("Menu");
-    }
-    void SpawnPickup()
-    {
-        float randomX = Random.Range(145, 5);
-        float randomZ = Random.Range(980, 30);
-
-        Instantiate(pickup, new Vector3(randomX, 1, randomZ), Quaternion.identity);
-    }
-
-    /*void GameText()
-    {
-        if (Player.canRide == true)
+        if (gameTime < 0)
         {
-            engineStartText.enabled = false;
-
-            objectiveText.enabled = true;
-
-            objectiveTimerText.enabled = true;
-            objectiveTimerText.text = $"You have {Math.Round(gameTime),2} seconds";
-
-            if (gameTime < 20f)
-            {
-                objectiveText.enabled = false;
-            }
+            gameTime = 25f;
+            Debug.Log("LOSER");
         }
-    }*/
+    }
+
+    void HandleGameTimer()
+    {
+        gameTime -= Time.deltaTime;
+        DisplayText(ref objectiveTimer, $"Time left: {gameTime}", -49f, 479f, player.isRiding);
+    }
+
+    void HandleGameStart()
+    {
+        DisplayText(ref engineStartText, "Press [E] to start the engine", 366f, -428f, player.canStartEngine);
+    }
+
+    void HandleObjective()
+    {
+        DisplayText(ref objectiveText, "Reach the bunker before you run out of time", 515f, -425f, player.isRiding);
+
+    }
+
+    void DisplayText(ref TextMeshProUGUI tmp, String text, float x_pos, float y_pos, bool conditionMet)
+    {
+        if (conditionMet)
+        {
+            tmp.text = text;
+            tmp.rectTransform.anchoredPosition = new Vector2(x_pos, y_pos);
+            tmp.enabled = true;
+        }
+        else
+        {
+            tmp.enabled = false;
+        }
+    }
+
+    void DisplayText(ref TextMeshProUGUI tmp, String text, float x_pos, float y_pos)
+    {
+        tmp.text = text;
+        tmp.rectTransform.anchoredPosition = new Vector2(x_pos, y_pos);
+    }
 }

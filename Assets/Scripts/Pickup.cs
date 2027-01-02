@@ -4,6 +4,7 @@ using UnityEngine;
 
 public class Pickup : MonoBehaviour
 {
+
     [Header("Time Pickup")]
     [SerializeField] private Player player;
     [SerializeField] private float destroyTimer;
@@ -28,7 +29,7 @@ public class Pickup : MonoBehaviour
 
         if (distanceToPlayer < pickupDistance)
         {
-            Manager.gameTime += timeRewarded;
+            Manager.Instance.gameTime += timeRewarded;
             Destroy(this.gameObject);
         }
     }
@@ -41,7 +42,7 @@ public class Pickup : MonoBehaviour
 
         if (distanceToPlayer < pickupDistance)
         {
-            Manager.gameTime += timeRewarded;
+            Manager.Instance.gameTime += timeRewarded;
             Destroy(this.gameObject);
         }
 

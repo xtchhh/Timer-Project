@@ -17,8 +17,6 @@ public class Player : MonoBehaviour
 
     [Header("Speed")]
     [SerializeField] private float gearSpeed;
-
-    [Space(1)]
     [SerializeField] private float firstGearSpeed = 0.2f;
     [SerializeField] private float secondGearSpeed = 1.15f;
     [SerializeField] private float thirdGearSpeed = 3f;
@@ -28,13 +26,12 @@ public class Player : MonoBehaviour
     [SerializeField] private float axisRotation = 15f;
     [SerializeField] private float rotationTimeStep = 15f;
 
-    public bool canRide { get; private set; }
+    public bool isRiding { get; private set; } = false;
     public bool canStartEngine { get; private set; } = true;
 
     [Header("State")]
     [SerializeField] private Gear currentGear;
     
-
     enum Gear
     {
         None,
@@ -49,7 +46,7 @@ public class Player : MonoBehaviour
     {
         rb = GetComponent<Rigidbody>();
         cam = FindAnyObjectByType<Camera>();
-        gearSpeed = firstGearSpeed;
+        rb.isKinematic = true;
     }
 
     void Update()
@@ -58,7 +55,7 @@ public class Player : MonoBehaviour
         rightDirection = GetMoveDirection(cam.transform.right, moveInput.x);
         HandleRotation(keyboard, new Vector3(cam.transform.forward.x, 0f, cam.transform.forward.z), axisRotation, rotationTimeStep);
         HandleSpeed();
-        HandleEngine(30f, keyboard.eKey);
+        StartEngine(30f, keyboard.eKey);
     }
 
     void FixedUpdate()
@@ -105,13 +102,14 @@ public class Player : MonoBehaviour
         }
     }
 
-    void HandleEngine(float displaceScalar, KeyControl startKey)
+    void StartEngine(float displaceScalar, KeyControl startKey)
     {
         if (startKey.wasPressedThisFrame && canStartEngine)
         {
             transform.Translate(Vector3.up * displaceScalar * Time.deltaTime, Space.World);
             rb.isKinematic = false;
             canStartEngine = false;
+            isRiding = true;
         }
     }
     #endregion
@@ -164,12 +162,12 @@ public class Player : MonoBehaviour
 
     void HandleCollision(Collision c, float xOffset, float zOffset)
     {
-        float z = c.GetContact(0).normal.z * zOffset;
         float x = c.GetContact(0).normal.x * xOffset;
+        float z = c.GetContact(0).normal.z * zOffset;
 
-        Vector3 normalDirection = new Vector3(x, 0, z);
+        Vector3 collisionNormal = new Vector3(x, 0, z);
 
-        rb.AddForce(normalDirection, ForceMode.Impulse);
+        rb.AddForce(collisionNormal, ForceMode.Impulse);
     }
 
     void OnCollisionEnter(Collision collision)
